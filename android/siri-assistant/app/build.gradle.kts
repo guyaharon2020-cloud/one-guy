@@ -15,6 +15,18 @@ android {
         versionName = "1.0"
     }
 
+    // Fixed debug keystore checked into the repo so every CI build shares the
+    // same signature — otherwise each GitHub Actions run signs with a fresh
+    // ephemeral debug key and installing a newer build over an older one fails.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
