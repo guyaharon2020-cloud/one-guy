@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.VoiceAssistant" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/assistant_primary</item>
+        <item name="colorPrimaryDark">@color/assistant_primary_dark</item>
+        <item name="colorAccent">@color/assistant_accent</item>
+        <item name="android:windowBackground">@color/assistant_background</item>
+        <item name="android:statusBarColor" tools:targetApi="l">@color/assistant_background</item>
+    </style>
+</resources>

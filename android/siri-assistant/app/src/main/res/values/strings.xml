@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">עוזר קולי</string>
+    <string name="hint_tap_to_talk">לחץ על המיקרופון ודבר</string>
+    <string name="listening">מקשיב…</string>
+    <string name="permission_denied">אין הרשאה למיקרופון. יש לאשר אותה בהגדרות האפליקציה.</string>
+    <string name="greeting">שלום! אני העוזר הקולי שלך. איך אפשר לעזור?</string>
+    <string name="speech_not_available">זיהוי דיבור אינו זמין במכשיר זה.</string>
+</resources>
