@@ -1,0 +1,26 @@
+[
+  {
+    "from": "Ava Kessler <ava@studio.example>",
+    "subject": "North Loom autumn launch \u2014 dates",
+    "preview": "Can we lock the collection launch for the 14th? Need the section drafts by the 10th.",
+    "unread": true
+  },
+  {
+    "from": "billing@hollowandoak.example",
+    "subject": "Re: pausing the build",
+    "preview": "Thanks for the patience \u2014 hoping to restart end of Q3, will confirm.",
+    "unread": true
+  },
+  {
+    "from": "no-reply@shopify.com",
+    "subject": "Your theme update is ready to review",
+    "preview": "A new version of Dawn is available for stores on your plan.",
+    "unread": false
+  },
+  {
+    "from": "priya@saltandarrow.example",
+    "subject": "Autumn promo \u2014 brief attached",
+    "preview": "Here's the rough brief for the autumn promo, let us know if the retainer covers it.",
+    "unread": true
+  }
+]

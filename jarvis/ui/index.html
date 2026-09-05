@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JARVIS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="graph-canvas"></canvas>
+
+    <div id="banner"></div>
+
+    <div id="inspector" class="panel">
+      <h2>Inspector</h2>
+      <div id="inspector-body"><div class="empty">Click a node to inspect it.</div></div>
+      <h2 style="margin-top:18px">Top Hubs</h2>
+      <ul id="hubs-list"></ul>
+    </div>
+
+    <div id="right-rail">
+      <div id="filters" class="panel">
+        <h2>Filters</h2>
+        <div id="filters-body"></div>
+      </div>
+      <div id="reactor-panel" class="panel">
+        <h2 style="align-self:flex-start">Status</h2>
+        <svg id="reactor" viewBox="0 0 130 130">
+          <circle class="ring" cx="65" cy="65" r="55"></circle>
+          <path class="arc" id="reactor-arc" d=""></path>
+          <circle class="core" id="reactor-core" cx="65" cy="65" r="30"></circle>
+        </svg>
+        <div id="reactor-state">idle</div>
+        <div class="badges" id="badges"></div>
+      </div>
+    </div>
+
+    <div id="caption"></div>
+    <div id="card-panel" class="panel"></div>
+
+    <div id="ask-bar">
+      <div id="example-prompt"></div>
+      <div id="ask-row">
+        <input id="ask-input" type="text" placeholder="Ask JARVIS..." autocomplete="off" />
+        <div id="level-bars">
+          <div class="bar" style="height:20%"></div>
+          <div class="bar" style="height:40%"></div>
+          <div class="bar" style="height:70%"></div>
+          <div class="bar" style="height:40%"></div>
+          <div class="bar" style="height:20%"></div>
+        </div>
+        <button class="icon-btn" id="btn-mic" title="Mic (talk)">&#127908;</button>
+        <button class="icon-btn" id="btn-mute" title="Mute output / barge-in (Esc)">&#128263;</button>
+        <button class="icon-btn" id="btn-brief" title="Brief me">&#9737;</button>
+        <button class="icon-btn" id="btn-plan" title="Plan my day">&#9776;</button>
+        <button class="icon-btn" id="btn-memory" title="Memory">&#128218;</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/graph.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
