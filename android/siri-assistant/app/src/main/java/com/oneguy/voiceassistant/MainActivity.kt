@@ -53,6 +53,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        binding.versionText.text = "v${BuildConfig.VERSION_NAME}"
         binding.micButton.setOnClickListener { onMicTapped() }
     }
 

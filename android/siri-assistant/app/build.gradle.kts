@@ -11,8 +11,8 @@ android {
         applicationId = "com.oneguy.voiceassistant"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1-jarvis"
     }
 
     // Fixed debug keystore checked into the repo so every CI build shares the
@@ -48,6 +48,7 @@ android {
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 }
 
