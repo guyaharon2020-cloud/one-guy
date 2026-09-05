@@ -45,7 +45,6 @@ html, body {
 }
 
 .panel {
-  position: absolute;
   background: rgba(16, 20, 26, 0.86);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border);
@@ -65,6 +64,7 @@ html, body {
 
 /* ---------- Left: inspector ---------- */
 #inspector {
+  position: absolute;
   top: 20px;
   left: 20px;
   width: 300px;
@@ -130,6 +130,7 @@ html, body {
 
 /* ---------- Right: filters + reactor ---------- */
 #right-rail {
+  position: absolute;
   top: 20px;
   right: 20px;
   width: 260px;
