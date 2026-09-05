@@ -5,4 +5,5 @@
     <string name="permission_denied">אין הרשאה למיקרופון. יש לאשר אותה בהגדרות האפליקציה.</string>
     <string name="greeting">שלום אדוני, אני העוזר האישי שלך. איך אוכל לסייע?</string>
     <string name="speech_not_available">זיהוי דיבור אינו זמין במכשיר זה.</string>
+    <string name="thinking">חושב, אדוני…</string>
 </resources>

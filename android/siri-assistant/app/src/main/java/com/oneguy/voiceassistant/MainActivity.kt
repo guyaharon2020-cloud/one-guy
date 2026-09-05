@@ -8,7 +8,9 @@ import android.speech.RecognizerIntent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.oneguy.voiceassistant.databinding.ActivityMainBinding
+import kotlinx.coroutines.launch
 import java.util.Locale
 import android.speech.tts.TextToSpeech
 
@@ -16,6 +18,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var commandProcessor: CommandProcessor
+    private lateinit var aiAssistantClient: AiAssistantClient
     private var textToSpeech: TextToSpeech? = null
 
     private val requestMicPermission =
@@ -44,6 +47,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         commandProcessor = CommandProcessor(applicationContext)
+        aiAssistantClient = AiAssistantClient(BuildConfig.ANTHROPIC_API_KEY)
         textToSpeech = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val result = textToSpeech?.setLanguage(Locale.forLanguageTag("he-IL"))
@@ -84,9 +88,20 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleUserSpeech(spokenText: String) {
         appendLine("🗣️ $spokenText")
-        val reply = commandProcessor.process(spokenText)
-        appendLine("🤖 $reply")
-        speak(reply)
+        val localReply = commandProcessor.process(spokenText)
+        if (localReply != null) {
+            appendLine("🤖 $localReply")
+            speak(localReply)
+            return
+        }
+
+        binding.statusText.text = getString(R.string.thinking)
+        lifecycleScope.launch {
+            val aiReply = aiAssistantClient.ask(spokenText)
+            binding.statusText.text = getString(R.string.hint_tap_to_talk)
+            appendLine("🤖 $aiReply")
+            speak(aiReply)
+        }
     }
 
     private fun speak(text: String) {

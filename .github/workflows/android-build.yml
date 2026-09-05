@@ -32,6 +32,8 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build debug APK
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK

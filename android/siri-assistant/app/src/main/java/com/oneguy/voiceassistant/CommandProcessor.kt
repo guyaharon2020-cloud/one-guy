@@ -15,8 +15,8 @@ import java.util.Locale
 /**
  * Turns a recognized speech string into a Jarvis-style spoken reply and
  * (optionally) a side effect, such as launching another app or a system
- * intent. Unlike a search-box assistant, unrecognized input is answered
- * directly instead of being redirected to a web search.
+ * intent. Returns null when the phrase doesn't match any local command,
+ * so the caller can fall back to the AI assistant instead of a web search.
  */
 class CommandProcessor(private val context: Context) {
 
@@ -28,7 +28,7 @@ class CommandProcessor(private val context: Context) {
         "אדוני, למה המתכנת שנא את הטבע? יותר מדי באגים."
     )
 
-    fun process(rawCommand: String): String {
+    fun process(rawCommand: String): String? {
         val command = rawCommand.trim().lowercase(Locale.getDefault())
         if (command.isEmpty()) {
             return "לא קלטתי אף מילה, אדוני. נסה שוב."
@@ -51,9 +51,10 @@ class CommandProcessor(private val context: Context) {
             containsAny(command, "התקשר", "חייג") -> launchApp(Intent(Intent.ACTION_DIAL), "פותח את החייגן")
             command.startsWith("חפש") -> webSearch(command.removePrefix("חפש לי").removePrefix("חפש").trim())
             calcResult != null -> calcResult
-            containsAny(command, "שלום", "היי", "מה נשמע") -> "שלום אדוני, איך אוכל לסייע?"
+            containsAny(command, "שלום", "היי", "אהלן", "מה נשמע", "מה קורה", "מה המצב", "בוקר טוב", "צהריים טובים", "ערב טוב", "לילה טוב") ->
+                "שלום אדוני, איך אוכל לסייע?"
             containsAny(command, "תודה") -> "תמיד לשירותך, אדוני."
-            else -> "עוד לא למדתי לבצע את זה, אדוני. נסה לנסח את הבקשה אחרת."
+            else -> null
         }
     }
 
