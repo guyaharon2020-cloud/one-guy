@@ -1,0 +1,5 @@
+.env
+memory/*.md
+!memory/.gitkeep
+__pycache__/
+*.pyc
