@@ -166,6 +166,7 @@ html, body {
   fill: var(--accent-glow);
   stroke: var(--accent);
   stroke-width: 1.5;
+  transform-origin: 65px 65px;
   transition: r 0.3s ease, opacity 0.3s ease;
 }
 #reactor .arc {
@@ -174,6 +175,49 @@ html, body {
   stroke-width: 2.5;
   stroke-linecap: round;
   opacity: 0.85;
+  transform-origin: 65px 65px;
+}
+
+/* ---------- Reactor state animations ---------- */
+@keyframes reactor-breathe {
+  0%, 100% { opacity: 0.75; filter: drop-shadow(0 0 2px var(--accent-glow)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 8px var(--accent-glow)); }
+}
+@keyframes reactor-pulse-fast {
+  0%, 100% { opacity: 0.8; filter: drop-shadow(0 0 3px var(--accent-glow)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 14px var(--accent)); }
+}
+@keyframes reactor-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes reactor-flicker {
+  0%, 100% { opacity: 0.85; filter: drop-shadow(0 0 6px var(--accent)); }
+  25% { opacity: 1; filter: drop-shadow(0 0 16px var(--accent)); }
+  50% { opacity: 0.9; filter: drop-shadow(0 0 10px var(--accent)); }
+  75% { opacity: 1; filter: drop-shadow(0 0 18px var(--accent)); }
+}
+
+body[data-state="idle"] #reactor-core {
+  animation: reactor-breathe 3.2s ease-in-out infinite;
+}
+body[data-state="listening"] #reactor-core {
+  animation: reactor-pulse-fast 0.9s ease-in-out infinite;
+}
+body[data-state="thinking"] #reactor-arc {
+  animation: reactor-spin 1.1s linear infinite;
+}
+body[data-state="thinking"] #reactor-core {
+  animation: reactor-breathe 1.4s ease-in-out infinite;
+}
+body[data-state="speaking"] #reactor-core {
+  animation: reactor-flicker 0.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #reactor-core, #reactor-arc {
+    animation: none !important;
+  }
 }
 
 #reactor-state {
