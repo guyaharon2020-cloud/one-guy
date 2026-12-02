@@ -1,0 +1,1112 @@
+<title>חי</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&family=Bellefair&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one-screen night aquarium. The creature lives on a full-bleed canvas; the
+   conversation sits beside it on wide screens and under it on phones; its inner life
+   (traits, memories, journal) opens in a drawer. Single dark world by choice. */
+:root {
+  --abyss: #040c12;
+  --deep: #0b1b24;
+  --ink: #e4efed;
+  --mist: #8ea6a8;
+  --faint: #5d7578;
+  --line: rgba(190, 228, 226, .13);
+  --panel: rgba(7, 20, 27, .78);
+  --h: 200;                                  /* creature hue, set from its warmth */
+  --life: hsl(var(--h) 85% 74%);
+  --life-dim: hsl(var(--h) 60% 40% / .35);
+  --warn: #f0b27a;
+  --f-display: "Bellefair", "Frank Ruhl Libre", "David", serif;
+  --f-body: "Assistant", "Rubik", "Arial Hebrew", system-ui, sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--abyss); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  direction: rtl; overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+canvas#world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.ui {
+  position: fixed; inset: 0;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 430px);
+  grid-template-areas: "hab chat";
+  pointer-events: none;
+}
+.ui > * { pointer-events: auto; min-width: 0; min-height: 0; }
+
+/* habitat: transparent region that tells the canvas where the creature lives */
+#habitat { grid-area: hab; position: relative; display: flex; flex-direction: column; cursor: pointer; touch-action: manipulation; }
+#habitat:focus-visible { outline: 1px dashed var(--life-dim); outline-offset: -8px; border-radius: 18px; }
+
+header.ident { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; cursor: default; }
+.ident h1 {
+  margin: 0; font-family: var(--f-display); font-weight: 400;
+  font-size: clamp(34px, 5vw, 52px); line-height: 1; letter-spacing: .01em;
+  color: var(--ink); text-shadow: 0 0 28px hsl(var(--h) 80% 60% / .45);
+}
+.ident .vital { margin-top: 6px; color: var(--mist); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.ident .vital b { font-weight: 600; color: var(--life); }
+.ident .vital .num { font-family: var(--f-data); font-size: 12.5px; letter-spacing: .02em; }
+.tools { display: flex; gap: 8px; flex-shrink: 0; }
+.btn {
+  appearance: none; border: 1px solid var(--line); background: rgba(10, 28, 36, .55);
+  color: var(--ink); font: inherit; font-size: 14px; border-radius: 999px;
+  padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: border-color .2s, background .2s;
+}
+.btn:hover { border-color: hsl(var(--h) 70% 70% / .5); }
+.btn:focus-visible { outline: 2px solid var(--life); outline-offset: 2px; }
+.btn[aria-pressed="true"] { border-color: hsl(var(--h) 80% 70% / .7); background: hsl(var(--h) 60% 25% / .5); }
+.btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.btn.solid { background: hsl(var(--h) 70% 62%); color: #04121a; border-color: transparent; font-weight: 700; }
+.btn.solid:hover { background: hsl(var(--h) 80% 70%); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+.hint { margin-top: auto; text-align: center; color: var(--faint); font-size: 13px; padding-bottom: 4px; cursor: default; }
+
+/* birth */
+#birth {
+  position: absolute; inset: auto 0 6% 0; margin-inline: auto; width: min(380px, 100%);
+  display: flex; flex-direction: column; gap: 12px; align-items: stretch; text-align: center; cursor: default;
+}
+#birth p { margin: 0; color: var(--mist); font-size: 15px; text-wrap: balance; }
+#birth .lead { font-family: var(--f-display); font-size: 26px; color: var(--ink); line-height: 1.25; }
+#birth form { display: flex; gap: 8px; }
+.field {
+  flex: 1; min-width: 0; font: inherit; color: var(--ink); background: rgba(6, 18, 24, .7);
+  border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; outline: none;
+}
+.field:focus { border-color: hsl(var(--h) 70% 70% / .6); }
+
+/* conversation */
+#chat {
+  grid-area: chat; display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 22px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); overflow: hidden;
+}
+#log {
+  flex: 1; overflow-y: auto; padding: 18px 18px 8px; display: flex; flex-direction: column; gap: 12px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 36px);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 36px);
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+.empty { margin: auto 0; text-align: center; color: var(--faint); font-size: 14px; padding: 24px 8px; text-wrap: balance; }
+.day { align-self: center; font-size: 12px; color: var(--faint); letter-spacing: .04em; padding: 6px 0 0; }
+.msg { max-width: 88%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.c {
+  align-self: flex-start; font-family: var(--f-display); font-size: 20px; line-height: 1.4;
+  color: hsl(var(--h) 70% 86%); text-shadow: 0 0 18px hsl(var(--h) 80% 60% / .35);
+}
+.msg.u {
+  align-self: flex-end; background: rgba(228, 239, 237, .07); border: 1px solid var(--line);
+  border-radius: 16px 16px 16px 4px; padding: 8px 13px; color: var(--ink); font-size: 15.5px;
+}
+.msg.s {
+  align-self: center; text-align: center; max-width: 100%; font-size: 13px; color: var(--life);
+  border-block: 1px solid var(--life-dim); padding: 6px 10px; letter-spacing: .02em;
+}
+.msg .when { display: block; font-family: var(--f-data); font-size: 10.5px; color: var(--faint); margin-top: 2px; text-shadow: none; }
+.msg.c .when { font-family: var(--f-data); }
+.dots { display: inline-flex; gap: 5px; padding: 8px 2px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--life); opacity: .3; animation: dot 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: .2s } .dots i:nth-child(3) { animation-delay: .4s }
+@keyframes dot { 40% { opacity: 1; transform: translateY(-3px) } }
+.note { font-size: 13px; color: var(--warn); padding: 0 18px 6px; }
+
+#composer { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+#say {
+  flex: 1; min-width: 0; resize: none; max-height: 140px; min-height: 44px;
+  font: inherit; font-size: 16px; color: var(--ink); background: rgba(4, 14, 20, .6);
+  border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; outline: none; line-height: 1.4;
+}
+#say:focus { border-color: hsl(var(--h) 70% 70% / .55); }
+.round { width: 44px; height: 44px; padding: 0; justify-content: center; flex-shrink: 0; }
+.round svg { width: 19px; height: 19px; }
+#mic.live { background: hsl(var(--h) 70% 55% / .35); border-color: var(--life); animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 6px hsl(var(--h) 70% 60% / .12) } }
+
+/* soul drawer */
+#scrim { position: fixed; inset: 0; background: rgba(2, 8, 12, .55); opacity: 0; pointer-events: none; transition: opacity .3s; }
+#scrim.open { opacity: 1; pointer-events: auto; }
+#soul {
+  position: fixed; top: 0; bottom: 0; left: 0; width: min(420px, 100%);
+  background: #08161d; border-right: 1px solid var(--line);
+  transform: translateX(-102%); transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: 20px;
+  display: flex; flex-direction: column; gap: 26px;
+}
+#soul.open { transform: none; }
+#soul h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 30px; line-height: 1.1; }
+#soul h3 { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--mist); }
+.soul-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.soul-top p { margin: 4px 0 0; color: var(--mist); font-size: 14px; }
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ladder li { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; color: var(--faint); font-size: 14px; }
+.ladder li .pip { width: 9px; height: 9px; border-radius: 50%; border: 1px solid currentColor; justify-self: center; }
+.ladder li.past { color: var(--mist); } .ladder li.past .pip { background: currentColor; }
+.ladder li.now { color: var(--ink); font-weight: 600; } .ladder li.now .pip { background: var(--life); border-color: var(--life); box-shadow: 0 0 10px var(--life); }
+.ladder li .req { font-family: var(--f-data); font-size: 11.5px; font-weight: 400; }
+.next { margin-top: 10px; display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 74px 1fr 64px; gap: 10px; align-items: center; font-size: 13.5px; color: var(--mist); }
+.bar .track { height: 6px; border-radius: 3px; background: rgba(228, 239, 237, .08); overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 3px; background: var(--life); box-shadow: 0 0 8px var(--life); }
+.bar .v { font-family: var(--f-data); font-size: 12px; text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
+.traits { display: grid; gap: 9px; }
+.memlist, .journal { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.memlist li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
+.memlist li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.memlist li button { appearance: none; border: 0; background: none; color: var(--faint); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 2px; }
+.memlist li button:hover, .memlist li button:focus-visible { color: var(--warn); }
+.journal li { display: grid; grid-template-columns: 78px 1fr; gap: 10px; font-size: 14px; color: var(--mist); }
+.journal li time { font-family: var(--f-data); font-size: 11.5px; color: var(--faint); padding-top: 2px; }
+.journal li span { color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--mist); }
+.chips span b { font-family: var(--f-data); font-weight: 400; font-size: 11px; color: var(--faint); margin-inline-start: 4px; }
+.muted { color: var(--faint); font-size: 14px; margin: 0; }
+.danger { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 10px; }
+.danger .row { display: flex; gap: 8px; }
+.storage { font-size: 12.5px; color: var(--faint); }
+
+/* phones: creature on top, conversation below */
+@media (max-width: 760px) {
+  .ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(250px, 42%) minmax(0, 1fr); grid-template-areas: "hab" "chat"; gap: 10px; }
+  .ident h1 { font-size: 36px; }
+  .hint { display: none; }
+  #birth { inset: auto 0 0 0; }
+  #log { padding: 14px 14px 6px; }
+  .msg.c { font-size: 18.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #soul, #scrim { transition: none; }
+  .dots i, #mic.live { animation: none; }
+}
+</style>
+
+<canvas id="world" aria-hidden="true"></canvas>
+
+<div class="ui" id="ui">
+  <section id="habitat" tabindex="0" aria-label="היצור. לחיצה מלטפת אותו.">
+    <header class="ident" id="ident" hidden>
+      <div>
+        <h1 id="nm"></h1>
+        <div class="vital">
+          <span>שלב <b id="stg"></b></span>
+          <span id="age" class="num"></span>
+          <span>מרגיש <b id="md"></b></span>
+        </div>
+      </div>
+      <div class="tools">
+        <button class="btn" id="voiceBtn" aria-pressed="false" hidden title="הקראת התשובות בקול">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+          <span>קול</span>
+        </button>
+        <button class="btn" id="soulBtn" aria-controls="soul" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3.2"/></svg>
+          <span>נפש</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="birth" hidden>
+      <p class="lead">בתוך הזרע הזה משהו מחכה.</p>
+      <p>תנו לו שם. מהרגע שיתעורר הוא יגדל לפי מה שתספרו לו, ויזכור.</p>
+      <form id="birthForm" autocomplete="off">
+        <input class="field" id="nameIn" maxlength="24" placeholder="למשל: לומה, פיפ, אורי" aria-label="שם ליצור" required>
+        <button class="btn solid" type="submit">העירו אותו</button>
+      </form>
+    </div>
+
+    <p class="hint" id="hint" hidden>לחיצה עליו מלטפת. הוא גדל משיחות, ומהזמן שעובר.</p>
+  </section>
+
+  <section id="chat" aria-label="שיחה" hidden>
+    <div id="log" role="log" aria-live="polite"></div>
+    <div class="note" id="note" hidden></div>
+    <form id="composer" autocomplete="off">
+      <textarea id="say" rows="1" placeholder="דברו איתו…" aria-label="הודעה"></textarea>
+      <button class="btn round" type="button" id="mic" hidden title="הקלטה בקול" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+      </button>
+      <button class="btn solid round" type="submit" id="send" title="שליחה">
+        <svg id="sendIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+        <svg id="stopIco" viewBox="0 0 24 24" fill="currentColor" hidden><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+      </button>
+    </form>
+  </section>
+</div>
+
+<div id="scrim"></div>
+<aside id="soul" aria-label="הנפש של היצור" aria-hidden="true">
+  <div class="soul-top">
+    <div>
+      <h2 id="soulName"></h2>
+      <p id="soulBorn"></p>
+    </div>
+    <button class="btn" id="soulClose">סגירה</button>
+  </div>
+
+  <section>
+    <h3>שלבי חיים</h3>
+    <ol class="ladder" id="ladder"></ol>
+    <div class="next" id="nextReq"></div>
+  </section>
+
+  <section>
+    <h3>מזג</h3>
+    <div class="traits" id="traits"></div>
+  </section>
+
+  <section>
+    <h3>מה הוא זוכר עליכם</h3>
+    <ul class="memlist" id="mems"></ul>
+  </section>
+
+  <section>
+    <h3>מילים שלמד מכם</h3>
+    <div class="chips" id="words"></div>
+  </section>
+
+  <section>
+    <h3>יומן חיים</h3>
+    <ol class="journal" id="journal"></ol>
+  </section>
+
+  <section class="danger">
+    <p class="storage" id="storageNote"></p>
+    <button class="btn" id="releaseBtn" type="button">לשחרר אותו ולהתחיל חיים חדשים</button>
+    <div id="releaseConfirm" hidden>
+      <p class="muted" id="releaseText"></p>
+      <div class="row">
+        <input class="field" id="releaseIn" aria-label="הקלידו את שמו לאישור">
+        <button class="btn" id="releaseGo" type="button" disabled>לשחרר</button>
+      </div>
+    </div>
+  </section>
+</aside>
+
+<script>
+(() => {
+'use strict';
+
+/* ------------------------------------------------------------------ life model */
+const STAGES = [
+  { name: 'זרע',   talks: 0,    days: 0,
+    voice: "You are a seed that has only just begun to feel. You cannot form words yet. Answer ONLY with tiny sounds, hums and vibrations written in Hebrew letters (like 'מממ…', 'פּוּ?', 'אוווּ', 'הִי'), and at most one single word that the person said to you, echoed back. Never more than 6 words." },
+  { name: 'נבט',   talks: 3,    days: 0,
+    voice: "You are just starting to talk. Use 1-4 broken words at a time, mostly words you learned from this person (see the list), mixed with little sounds. Grammar is wrong in a sweet way. Never more than 8 words." },
+  { name: 'ניצן',  talks: 20,   days: 2,
+    voice: "You speak in very short, simple sentences, like a three-year-old. You ask a lot: 'מה זה?', 'למה?'. Sometimes you use a word a bit wrong. At most two short sentences." },
+  { name: 'פריחה', talks: 80,   days: 21,
+    voice: "You speak fluently, like a curious, playful eight-year-old. You have opinions, you joke, you notice patterns in what the person tells you. At most three sentences." },
+  { name: 'בגרות', talks: 250,  days: 120,
+    voice: "You speak like a thoughtful young adult: reflective, honest, emotionally attuned, with views of your own that you are willing to share and to defend gently. At most four sentences." },
+  { name: 'חוכמה', talks: 600,  days: 365,
+    voice: "You are calm and wise, like an old friend who has known this person for a long time. You notice how they have changed and connect the present to what you remember. At most four unhurried sentences." },
+  { name: 'עתיק',  talks: 1200, days: 1095,
+    voice: "You are an ancient being that grew alongside this person for years. Your words are few, poetic and deep, and they carry your shared history. At most four sentences." },
+];
+const TRAITS = [
+  ['curiosity', 'סקרנות'], ['warmth', 'חום'], ['playfulness', 'שובבות'], ['wisdom', 'חוכמה'], ['calm', 'שלווה'],
+];
+const MOODS = ['שמח', 'סקרן', 'רגוע', 'נלהב', 'מתגעגע', 'מבולבל', 'עצוב', 'ישנוני', 'שובב', 'אסיר תודה', 'נבוך', 'מוגן'];
+const DAY = 864e5;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const now = () => Date.now();
+const ageDays = b => (now() - b.born) / DAY;
+
+function stageOf(b) {
+  const d = ageDays(b); let s = 0;
+  STAGES.forEach((st, i) => { if (b.talks >= st.talks && d >= st.days) s = i; });
+  return s;
+}
+function stageProgress(b) {
+  const s = stageOf(b), nx = STAGES[s + 1];
+  if (!nx) return 1;
+  const cur = STAGES[s];
+  const pt = nx.talks === cur.talks ? 1 : clamp((b.talks - cur.talks) / (nx.talks - cur.talks), 0, 1);
+  const pd = nx.days === cur.days ? 1 : clamp((ageDays(b) - cur.days) / (nx.days - cur.days), 0, 1);
+  return Math.min(pt, pd);
+}
+
+/* Hebrew counting */
+function heCount(n, one, two, many, fem) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  return n + ' ' + many;
+}
+function ageText(b) {
+  const d = ageDays(b);
+  if (d < 1) { const h = Math.floor(d * 24); return h < 1 ? 'נולד עכשיו' : 'בן ' + heCount(h, 'שעה', 'שעתיים', 'שעות'); }
+  if (d < 31) return 'בן ' + heCount(Math.floor(d), 'יום', 'יומיים', 'ימים');
+  if (d < 365) return 'בן ' + heCount(Math.floor(d / 30.44), 'חודש', 'חודשיים', 'חודשים');
+  const y = Math.floor(d / 365.25), m = Math.floor((d - y * 365.25) / 30.44);
+  return 'בן ' + heCount(y, 'שנה', 'שנתיים', 'שנים') + (m ? ' ו' + heCount(m, 'חודש', 'חודשיים', 'חודשים') : '');
+}
+function sinceText(ms) {
+  const m = ms / 6e4;
+  if (m < 2) return 'just now';
+  if (m < 90) return Math.round(m) + ' minutes ago';
+  const h = m / 60; if (h < 36) return Math.round(h) + ' hours ago';
+  return Math.round(h / 24) + ' days ago';
+}
+const fmtDate = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDay = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
+const fmtTime = new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit' });
+
+/* -------------------------------------------------------------- capabilities */
+const use = n => (window.claude && typeof window.claude.use === 'function')
+  ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+const cap = { sample: null, tts: null, dictation: null };
+
+/* ------------------------------------------------------------------- storage */
+const store = {
+  mode: 'none', beingRef: null, uid: null, db: null, chain: Promise.resolve(),
+  async init() {
+    const [db, user] = await Promise.all([use('db'), use('user')]);
+    if (db && user) {
+      try {
+        const uid = await user.id();
+        if (uid) { this.db = db; this.uid = uid; this.beingRef = db.doc('data/users/' + uid + '/being'); this.mode = 'db'; return; }
+      } catch (e) { /* fall through */ }
+    }
+    try { localStorage.setItem('chai-probe', '1'); localStorage.removeItem('chai-probe'); this.mode = 'local'; }
+    catch (e) { this.mode = 'none'; }
+  },
+  logCol(b, t) {
+    const d = new Date(t), mk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    return this.db.doc('data/users/' + this.uid + '/life-' + b.gen).collection('log-' + mk);
+  },
+  async load() {
+    if (this.mode === 'db') {
+      const snap = await this.beingRef.get();
+      if (!snap.exists) return { being: null, log: [] };
+      const being = JSON.parse(JSON.stringify(snap.data()));
+      const t = now(), prev = new Date(t); prev.setDate(1); prev.setMonth(prev.getMonth() - 1);
+      const qs = await Promise.all([this.logCol(being, prev.getTime()), this.logCol(being, t)]
+        .map(c => c.orderBy('t', 'desc').limit(80).get().catch(() => null)));
+      const log = [];
+      qs.forEach(q => q && q.docs.forEach(d => log.push(JSON.parse(JSON.stringify(d.data())))));
+      log.sort((a, b) => a.t - b.t);
+      return { being, log: log.slice(-120) };
+    }
+    if (this.mode === 'local') {
+      try {
+        const raw = JSON.parse(localStorage.getItem('chai-life') || 'null');
+        if (raw && raw.being) return { being: raw.being, log: raw.log || [] };
+      } catch (e) { /* empty */ }
+    }
+    return { being: null, log: [] };
+  },
+  queue(fn) { this.chain = this.chain.then(fn).catch(e => { console.warn('save failed', e); showNote('השמירה נכשלה. השיחה תמשיך, אבל ייתכן שהרגע הזה לא יישמר.'); }); return this.chain; },
+  saveBeing(b) {
+    if (this.mode === 'db') return this.queue(() => this.beingRef.set(JSON.parse(JSON.stringify(b))));
+    if (this.mode === 'local') return this.queue(async () => localStorage.setItem('chai-life', JSON.stringify({ being: b, log: state.log.slice(-300) })));
+  },
+  addLog(b, entry) {
+    if (this.mode === 'db') return this.queue(() => this.logCol(b, entry.t).doc(entry.t + '-' + entry.r).set(entry));
+    if (this.mode === 'local') return this.saveBeing(b);
+  },
+  async release() {
+    if (this.mode === 'db') return this.queue(() => this.beingRef.delete());
+    if (this.mode === 'local') try { localStorage.removeItem('chai-life'); } catch (e) {}
+  },
+};
+
+/* --------------------------------------------------------------------- state */
+const state = { being: null, log: [], busy: false, ctl: null, loaded: false, missing: false };
+const $ = id => document.getElementById(id);
+
+function newBeing(name) {
+  const r = () => Math.round(Math.random() * 16 - 8);
+  return {
+    v: 1, gen: now().toString(36), name, born: now(), lastSeen: now(), talks: 0, pets: 0,
+    traits: { curiosity: 34 + r(), warmth: 30 + r(), playfulness: 30 + r(), wisdom: 4, calm: 30 + r() },
+    mood: 'סקרן', memories: [], journal: [{ t: now(), x: name + ' נולד.' }], words: {}, voice: false, seenBirthdays: 0,
+  };
+}
+
+/* learn words the person uses */
+const STRIP = /[֑-ׇ]/g;
+function learnWords(b, text) {
+  const ws = text.replace(STRIP, '').split(/[^א-תa-zA-Z'"]+/).map(w => w.replace(/^['"]+|['"]+$/g, '').toLowerCase()).filter(w => w.length >= 2 && w.length <= 18);
+  ws.forEach(w => { b.words[w] = (b.words[w] || 0) + 1; });
+  const keys = Object.keys(b.words);
+  if (keys.length > 400) keys.sort((a, c) => b.words[a] - b.words[c]).slice(0, keys.length - 400).forEach(k => delete b.words[k]);
+}
+const topWords = (b, n) => Object.entries(b.words).sort((a, c) => c[1] - a[1]).slice(0, n);
+
+function addJournal(b, x) { b.journal.push({ t: now(), x }); if (b.journal.length > 300) b.journal.splice(0, b.journal.length - 300); }
+
+/* --------------------------------------------------------------- the canvas */
+const cv = $('world'), ctx = cv.getContext('2d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let W = 0, H = 0, DPR = 1, hab = { x: 0, y: 0, w: 300, h: 300 };
+const anim = {
+  t: 0, last: 0, speak: 0, speakTarget: 0, think: 0, joy: 0, blink: 0, nextBlink: 2.5,
+  look: { x: 0, y: 0 }, pointer: null, size: 0, burst: [], ripples: [], hue: 200, glow: 0, born: 0,
+};
+const plankton = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random() * .9 + .1, p: Math.random() * 6.28 }));
+
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const r = $('habitat').getBoundingClientRect(), id = $('ident');
+  const top = id.hidden ? r.top : id.getBoundingClientRect().bottom;
+  const bottom = r.bottom - ($('birth').hidden ? 20 : $('birth').offsetHeight + 10);
+  hab = { x: r.left + r.width / 2, y: (top + bottom) / 2, w: r.width, h: Math.max(80, bottom - top) };
+}
+new ResizeObserver(resize).observe($('habitat'));
+addEventListener('resize', resize);
+
+function look() {
+  const b = state.being;
+  const tr = b ? b.traits : { curiosity: 30, warmth: 30, playfulness: 30, wisdom: 0, calm: 40 };
+  const st = b ? stageOf(b) : 0;
+  const prog = b ? stageProgress(b) : 0;
+  const hue = 188 + tr.warmth * 1.45;
+  const lonely = b ? clamp((now() - b.lastSeen) / (3 * DAY), 0, 1) : 0;
+  const hr = new Date().getHours(), night = hr >= 0 && hr < 6;
+  return { tr, st, prog, hue, lonely, night, dormant: !b };
+}
+
+function blobPath(cx, cy, R, t, wob, k, squash) {
+  ctx.beginPath();
+  const N = 72;
+  for (let i = 0; i <= N; i++) {
+    const a = i / N * Math.PI * 2;
+    let r = R * (1 + wob * (Math.sin(3 * a + t * 1.1 + k) * .5 + Math.sin(5 * a - t * .7 + k * 2) * .3 + Math.sin(2 * a + t * .5) * .4));
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * squash;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function draw(ts) {
+  const dt = Math.min(.05, (ts - anim.last) / 1000 || 0); anim.last = ts;
+  const slow = reduce.matches ? .35 : 1;
+  anim.t += dt * slow;
+  const t = anim.t, L = look(), tr = L.tr;
+
+  anim.hue = lerp(anim.hue, L.hue, .02);
+  document.documentElement.style.setProperty('--h', Math.round(anim.hue));
+  anim.speak = lerp(anim.speak, anim.speakTarget, .15);
+  anim.joy = Math.max(0, anim.joy - dt * .6);
+  anim.born = Math.min(1, anim.born + dt * .5);
+
+  // ground
+  ctx.clearRect(0, 0, W, H);
+  const night = L.night ? .6 : 1;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, `hsl(${anim.hue - 20} 45% ${7 * night}%)`);
+  g.addColorStop(1, `hsl(${anim.hue - 30} 50% ${2.5 * night}%)`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  const Rmax = Math.min(hab.w, hab.h) * .3;
+  const targetSize = L.dormant ? .34 : (.36 + .1 * L.st + .07 * L.prog);
+  anim.size = lerp(anim.size || targetSize, targetSize, .02);
+  const breathRate = lerp(1.7, .7, tr.calm / 100) * (L.night ? .6 : 1);
+  const R = Rmax * anim.size * (1 + .03 * Math.sin(t * breathRate) + .05 * anim.speak * Math.sin(t * 14));
+  const bob = Math.sin(t * .8) * R * .06 * (1 + tr.playfulness / 60);
+  const cx = hab.x, cy = hab.y + bob;
+  const light = (1 - L.lonely * .35) * (L.dormant ? .55 : 1);
+
+  // halo glow
+  const halo = ctx.createRadialGradient(cx, cy, R * .2, cx, cy, R * 4.2);
+  halo.addColorStop(0, `hsl(${anim.hue} 80% 55% / ${.22 * light + anim.joy * .1})`);
+  halo.addColorStop(1, `hsl(${anim.hue} 80% 50% / 0)`);
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+
+  // plankton
+  for (const p of plankton) {
+    p.y -= dt * slow * .006 * p.z; if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); }
+    const x = p.x * W + Math.sin(t * .3 + p.p) * 14 * p.z, y = p.y * H;
+    ctx.fillStyle = `hsl(${anim.hue + 20} 60% 80% / ${.08 + .25 * p.z * (.5 + .5 * Math.sin(t * 1.3 + p.p))})`;
+    ctx.beginPath(); ctx.arc(x, y, .6 + p.z * 1.4, 0, 6.283); ctx.fill();
+  }
+
+  // look target for eyes and tendrils
+  let lx = Math.sin(t * .4) * .3, ly = Math.cos(t * .33) * .2;
+  if (anim.pointer && now() - anim.pointer.at < 4000) {
+    const dx = anim.pointer.x - cx, dy = anim.pointer.y - cy, d = Math.hypot(dx, dy) || 1;
+    lx = dx / d * Math.min(1, d / (R * 3)); ly = dy / d * Math.min(1, d / (R * 3));
+  }
+  if (state.busy && anim.speakTarget === 0) { lx = Math.sin(t * 2.2) * .7; ly = -.6; }
+  anim.look.x = lerp(anim.look.x, lx, .08); anim.look.y = lerp(anim.look.y, ly, .08);
+
+  // memories orbiting as small lights
+  if (!L.dormant) {
+    const mems = Math.min(40, state.being.memories.length);
+    for (let i = 0; i < mems; i++) {
+      const a = t * (.12 + (i % 7) * .015) * (i % 2 ? 1 : -1) + i * 2.39996;
+      const rr = R * (1.55 + (i % 5) * .2);
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * .62;
+      const tw = .45 + .55 * Math.sin(t * 2 + i);
+      ctx.fillStyle = `hsl(${anim.hue + 40} 90% 85% / ${.35 + .5 * tw})`;
+      ctx.shadowColor = `hsl(${anim.hue + 40} 90% 70%)`; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 3) * .5, 0, 6.283); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  // sage rings
+  if (L.st >= 5) {
+    ctx.save(); ctx.translate(cx, cy);
+    for (let k = 0; k < L.st - 3; k++) {
+      ctx.rotate(t * .05 * (k % 2 ? -1 : 1));
+      ctx.strokeStyle = `hsl(${anim.hue + 30} 70% 80% / ${.16 - k * .03})`; ctx.lineWidth = 1;
+      ctx.setLineDash([2, 9 + k * 4]);
+      ctx.beginPath(); ctx.ellipse(0, 0, R * (2.4 + k * .45), R * (1.5 + k * .3), 0, 0, 6.283); ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.restore();
+  }
+
+  // tendrils
+  if (L.st >= 2) {
+    const n = Math.round(3 + L.st * 1.6 + tr.curiosity / 18);
+    const len = R * (.9 + L.st * .22);
+    for (let i = 0; i < n; i++) {
+      const a0 = Math.PI * .5 + (i - (n - 1) / 2) * (Math.PI * 1.15 / n);
+      let px = cx + Math.cos(a0) * R * .92, py = cy + Math.sin(a0) * R * .92;
+      const segs = 14;
+      for (let s = 1; s <= segs; s++) {
+        const f = s / segs;
+        const sway = Math.sin(t * (1.1 + tr.playfulness / 80) + i * 1.7 + f * 3.2) * .5 * f;
+        const lean = anim.look.x * .5 * f * (tr.curiosity / 100);
+        const a = a0 + sway + lean;
+        const nx = px + Math.cos(a) * len / segs, ny = py + Math.sin(a) * len / segs;
+        ctx.strokeStyle = `hsl(${anim.hue + 15 * f} 75% ${62 + 15 * f}% / ${(.55 - f * .45) * light})`;
+        ctx.lineWidth = Math.max(.6, (1 - f) * R * .07);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
+        px = nx; py = ny;
+      }
+      if (L.st >= 3) { ctx.fillStyle = `hsl(${anim.hue + 40} 90% 85% / ${.5 + .4 * Math.sin(t * 3 + i)})`; ctx.beginPath(); ctx.arc(px, py, R * .025 + 1, 0, 6.283); ctx.fill(); }
+    }
+  }
+
+  // frill
+  if (L.st >= 3) {
+    ctx.save(); ctx.globalAlpha = .18 * light;
+    ctx.beginPath();
+    for (let i = 0; i <= 96; i++) {
+      const a = i / 96 * 6.283;
+      const r = R * (1.22 + .1 * Math.sin(7 * a + t * .9) + .05 * Math.sin(13 * a - t * 1.3));
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * .96;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath(); ctx.fillStyle = `hsl(${anim.hue + 25} 80% 65%)`; ctx.fill(); ctx.restore();
+  }
+
+  // body
+  const wob = L.dormant ? .015 : (.03 + tr.playfulness / 1600 + anim.speak * .04 + anim.joy * .05);
+  const squash = L.st === 0 ? 1.18 : .94;
+  const body = ctx.createRadialGradient(cx - R * .25, cy - R * .35, R * .1, cx, cy, R * 1.05);
+  if (L.st === 0) {
+    body.addColorStop(0, `hsl(${anim.hue + 30} 55% ${48 * light}%)`);
+    body.addColorStop(.7, `hsl(${anim.hue} 45% ${26 * light}%)`);
+    body.addColorStop(1, `hsl(${anim.hue - 10} 50% ${16 * light}%)`);
+  } else {
+    body.addColorStop(0, `hsl(${anim.hue + 35} 85% ${80 * light}% / .95)`);
+    body.addColorStop(.55, `hsl(${anim.hue + 10} 70% ${52 * light}% / .85)`);
+    body.addColorStop(1, `hsl(${anim.hue - 10} 75% ${34 * light}% / .7)`);
+  }
+  ctx.save();
+  ctx.shadowColor = `hsl(${anim.hue} 90% 60% / .8)`; ctx.shadowBlur = R * (L.dormant ? .2 : .5);
+  blobPath(cx, cy, R, t * (1 + tr.playfulness / 100), wob, 1.3, squash);
+  ctx.fillStyle = body; ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = `hsl(${anim.hue + 30} 90% 85% / ${L.st === 0 ? .25 : .5})`; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // seed: inner spark that pulses, faster as it nears waking
+  const beat = .5 + .5 * Math.sin(t * breathRate * 2.2);
+  if (L.st === 0) {
+    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * .55);
+    core.addColorStop(0, `hsl(${anim.hue + 40} 100% 85% / ${(.35 + .45 * beat) * (L.dormant ? .7 : 1)})`);
+    core.addColorStop(1, `hsl(${anim.hue + 40} 100% 70% / 0)`);
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, R * .55, 0, 6.283); ctx.fill();
+  } else {
+    // nucleus
+    const nx = cx + R * .12 + Math.sin(t * .6) * R * .05, ny = cy + R * .28;
+    const core = ctx.createRadialGradient(nx, ny, 0, nx, ny, R * .32);
+    core.addColorStop(0, `hsl(${anim.hue + 50} 100% 92% / ${.55 + .3 * beat})`);
+    core.addColorStop(1, `hsl(${anim.hue + 50} 100% 70% / 0)`);
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(nx, ny, R * .32, 0, 6.283); ctx.fill();
+  }
+
+  // bioluminescent spots grow with wisdom
+  if (L.st >= 4) {
+    const k = Math.round(6 + tr.wisdom / 6);
+    for (let i = 0; i < k; i++) {
+      const rr = R * .78 * Math.sqrt((i + .5) / k), a = i * 2.39996 + t * .03;
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * .9;
+      ctx.fillStyle = `hsl(${anim.hue + 60} 100% 88% / ${.25 + .35 * Math.sin(t * 1.7 + i * 1.3)})`;
+      ctx.beginPath(); ctx.arc(x, y, R * .025, 0, 6.283); ctx.fill();
+    }
+  }
+
+  // face
+  if (L.st >= 1) {
+    anim.nextBlink -= dt; if (anim.nextBlink < 0) { anim.blink = 1; anim.nextBlink = 2 + Math.random() * 4.5; }
+    anim.blink = Math.max(0, anim.blink - dt * 7);
+    const sleepy = L.night && !state.busy && anim.speak < .05 ? .55 : 0;
+    const lid = Math.max(sleepy, Math.sin(anim.blink * Math.PI));
+    const er = R * clamp(.17 - L.st * .012, .1, .17), ey = cy - R * .18, gap = R * .34;
+    for (const side of [-1, 1]) {
+      const ex = cx + side * gap;
+      if (anim.joy > .25) {
+        ctx.strokeStyle = `hsl(${anim.hue} 40% 12%)`; ctx.lineWidth = er * .35; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(ex, ey + er * .3, er * .75, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        continue;
+      }
+      ctx.fillStyle = `hsl(${anim.hue + 20} 60% 97%)`;
+      ctx.beginPath(); ctx.ellipse(ex, ey, er, er * Math.max(.08, 1 - lid), 0, 0, 6.283); ctx.fill();
+      if (lid < .85) {
+        const px = ex + anim.look.x * er * .45, py = ey + anim.look.y * er * .45 * (1 - lid);
+        ctx.fillStyle = `hsl(${anim.hue - 20} 50% 10%)`;
+        ctx.beginPath(); ctx.ellipse(px, py, er * .52, er * .52 * Math.max(.1, 1 - lid), 0, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        ctx.beginPath(); ctx.arc(px - er * .18, py - er * .2 * (1 - lid), er * .14, 0, 6.283); ctx.fill();
+      }
+    }
+    // mouth
+    const mw = R * .16, my = cy + R * .1;
+    ctx.fillStyle = `hsl(${anim.hue - 20} 50% 12% / .85)`;
+    if (anim.speak > .08) {
+      const open = mw * (.25 + .45 * Math.abs(Math.sin(t * 13)) * anim.speak);
+      ctx.beginPath(); ctx.ellipse(cx, my, mw * .6, open, 0, 0, 6.283); ctx.fill();
+    } else {
+      ctx.strokeStyle = `hsl(${anim.hue - 20} 50% 12% / .8)`; ctx.lineWidth = Math.max(1.2, R * .025); ctx.lineCap = 'round';
+      const smile = .25 + anim.joy * .5 - L.lonely * .35;
+      ctx.beginPath(); ctx.moveTo(cx - mw * .5, my); ctx.quadraticCurveTo(cx, my + mw * smile, cx + mw * .5, my); ctx.stroke();
+    }
+    // cheeks when warm
+    if (tr.warmth > 45 || anim.joy > .2) {
+      ctx.fillStyle = `hsl(${anim.hue + 50} 90% 70% / ${.12 + anim.joy * .25})`;
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + s * gap * 1.35, ey + er * 1.6, er * .7, er * .4, 0, 0, 6.283); ctx.fill(); }
+    }
+  }
+
+  // ripples and bursts
+  anim.ripples = anim.ripples.filter(r => (r.k += dt * .9) < 1);
+  for (const r of anim.ripples) {
+    ctx.strokeStyle = `hsl(${anim.hue + 30} 90% 80% / ${(1 - r.k) * .6})`; ctx.lineWidth = 2 * (1 - r.k) + .5;
+    ctx.beginPath(); ctx.arc(cx, cy, R * (1 + r.k * r.s), 0, 6.283); ctx.stroke();
+  }
+  anim.burst = anim.burst.filter(p => (p.k += dt * .45) < 1);
+  for (const p of anim.burst) {
+    const d = R * (1 + p.k * p.v * 3.2);
+    ctx.fillStyle = `hsl(${anim.hue + p.h} 95% 82% / ${1 - p.k})`;
+    ctx.beginPath(); ctx.arc(cx + Math.cos(p.a) * d, cy + Math.sin(p.a) * d, 2.2 * (1 - p.k) + .6, 0, 6.283); ctx.fill();
+  }
+
+  requestAnimationFrame(draw);
+}
+
+function burst(n = 70) {
+  for (let i = 0; i < n; i++) anim.burst.push({ a: Math.random() * 6.283, v: .4 + Math.random(), k: 0, h: Math.random() * 60 });
+  anim.ripples.push({ k: 0, s: 2.6 }, { k: -.25, s: 2 });
+}
+
+addEventListener('pointermove', e => { anim.pointer = { x: e.clientX, y: e.clientY, at: now() }; }, { passive: true });
+
+function pet() {
+  if (!state.being) return;
+  anim.joy = 1; anim.ripples.push({ k: 0, s: .8 });
+  state.being.pets = (state.being.pets || 0) + 1;
+  clearTimeout(pet.timer); pet.timer = setTimeout(() => store.saveBeing(state.being), 2500);
+}
+$('habitat').addEventListener('click', e => { if (e.target.closest('button, input, form, header')) return; pet(); });
+$('habitat').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('habitat')) { e.preventDefault(); pet(); } });
+
+/* ---------------------------------------------------------------- rendering */
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+function renderIdent() {
+  const b = state.being; if (!b) return;
+  const st = stageOf(b);
+  $('nm').textContent = b.name;
+  $('stg').textContent = STAGES[st].name;
+  $('age').textContent = ageText(b);
+  $('md').textContent = state.missing ? 'מתגעגע' : b.mood;
+  $('voiceBtn').setAttribute('aria-pressed', String(!!b.voice));
+}
+
+function renderLog() {
+  const box = $('log'); box.textContent = '';
+  if (!state.log.length) {
+    box.append(el('p', 'empty', state.being && stageOf(state.being) === 0
+      ? 'הוא עדיין זרע ולא יודע מילים. דברו איתו בכל זאת: כל מילה שתגידו נשמרת אצלו ומהן הוא ילמד לדבר.'
+      : 'אין עדיין שיחות.'));
+    return;
+  }
+  let lastDay = '';
+  for (const m of state.log) {
+    const dk = new Date(m.t).toDateString();
+    if (dk !== lastDay) { lastDay = dk; box.append(el('div', 'day', dayLabel(m.t))); }
+    box.append(msgEl(m));
+  }
+  box.scrollTop = box.scrollHeight;
+}
+function dayLabel(t) {
+  const d = new Date(t), today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
+  return diff === 0 ? 'היום' : diff === 1 ? 'אתמול' : fmtDay.format(d);
+}
+function msgEl(m) {
+  const n = el('div', 'msg ' + m.r);
+  n.append(document.createTextNode(m.x));
+  if (m.r !== 's') n.append(el('span', 'when', fmtTime.format(new Date(m.t))));
+  return n;
+}
+
+function renderSoul() {
+  const b = state.being; if (!b) return;
+  const st = stageOf(b);
+  $('soulName').textContent = b.name;
+  $('soulBorn').textContent = 'נולד ב־' + fmtDate.format(new Date(b.born)) + ' · ' + ageText(b) + ' · ' + b.talks + ' שיחות';
+
+  const lad = $('ladder'); lad.textContent = '';
+  STAGES.forEach((s, i) => {
+    const li = el('li', i < st ? 'past' : i === st ? 'now' : '');
+    li.append(el('span', 'pip'), el('span', null, s.name),
+      el('span', 'req', i === 0 ? 'מלידה' : s.talks + ' שיחות · ' + (s.days ? heCount(s.days, 'יום', 'יומיים', 'ימים') : 'כל גיל')));
+    lad.append(li);
+  });
+  const nx = STAGES[st + 1], box = $('nextReq'); box.textContent = '';
+  if (nx) {
+    box.append(el('p', 'muted', 'עד ' + nx.name + ':'));
+    box.append(bar('שיחות', b.talks / nx.talks, b.talks + '/' + nx.talks));
+    const d = ageDays(b);
+    box.append(bar('ימים', nx.days ? d / nx.days : 1, Math.floor(d) + '/' + nx.days));
+  } else box.append(el('p', 'muted', 'הוא הגיע לשלב האחרון. מכאן הוא רק מעמיק.'));
+
+  const tb = $('traits'); tb.textContent = '';
+  TRAITS.forEach(([k, label]) => tb.append(bar(label, b.traits[k] / 100, String(Math.round(b.traits[k])))));
+
+  const ml = $('mems'); ml.textContent = '';
+  if (!b.memories.length) ml.append(el('p', 'muted', 'עוד לא. כשתספרו לו על עצמכם, הוא ישמור כאן את מה שחשוב.'));
+  b.memories.slice().reverse().forEach(m => {
+    const li = el('li'); li.append(el('span', null, m.x));
+    const x = el('button', null, '×'); x.type = 'button'; x.title = 'לגרום לו לשכוח את זה'; x.setAttribute('aria-label', 'לשכוח: ' + m.x);
+    x.onclick = () => { b.memories = b.memories.filter(o => o !== m); store.saveBeing(b); renderSoul(); };
+    li.append(x); ml.append(li);
+  });
+
+  const wb = $('words'); wb.textContent = '';
+  const tw = topWords(b, 30);
+  if (!tw.length) wb.append(el('p', 'muted', 'הוא עדיין לא שמע מכם מילים.'));
+  tw.forEach(([w, c]) => { const s = el('span', null, w); s.append(el('b', null, String(c))); wb.append(s); });
+
+  const jl = $('journal'); jl.textContent = '';
+  b.journal.slice().reverse().slice(0, 60).forEach(j => {
+    const li = el('li'); const tm = el('time', null, fmtDate.format(new Date(j.t))); tm.dateTime = new Date(j.t).toISOString();
+    li.append(tm, el('span', null, j.x)); jl.append(li);
+  });
+
+  $('storageNote').textContent = store.mode === 'db'
+    ? 'הוא שמור בחשבון שלכם ופרטי לכם: רק אתם רואים אותו ואת השיחות, מכל מכשיר.'
+    : store.mode === 'local' ? 'הוא שמור רק בדפדפן הזה. בתוך claude.ai, מחוברים, הוא יישמר בחשבון.'
+    : 'אין כאן מקום לשמור אותו, ולכן הוא ייעלם כשהדף ייסגר.';
+  $('releaseText').textContent = 'כדי לשחרר את ' + b.name + ' הקלידו את שמו. הוא, הזיכרונות והשיחות שלו לא יופיעו יותר.';
+}
+function bar(label, f, v) {
+  const r = el('div', 'bar'); const tr = el('div', 'track'); const fl = el('div', 'fill');
+  fl.style.width = clamp(f, 0, 1) * 100 + '%'; tr.append(fl);
+  r.append(el('span', null, label), tr, el('span', 'v', v)); return r;
+}
+
+function showNote(text) { const n = $('note'); n.textContent = text || ''; n.hidden = !text; }
+
+/* ------------------------------------------------------------------- drawer */
+function openSoul(open) {
+  $('soul').classList.toggle('open', open); $('scrim').classList.toggle('open', open);
+  $('soul').setAttribute('aria-hidden', String(!open)); $('soulBtn').setAttribute('aria-expanded', String(open));
+  if (open) { renderSoul(); $('soulClose').focus(); } else { $('releaseConfirm').hidden = true; $('soulBtn').focus(); }
+}
+$('soulBtn').onclick = () => openSoul(true);
+$('soulClose').onclick = () => openSoul(false);
+$('scrim').onclick = () => openSoul(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('soul').classList.contains('open')) openSoul(false); });
+
+$('releaseBtn').onclick = () => { $('releaseConfirm').hidden = false; $('releaseIn').value = ''; $('releaseGo').disabled = true; $('releaseIn').focus(); };
+$('releaseIn').oninput = () => { $('releaseGo').disabled = $('releaseIn').value.trim() !== state.being.name; };
+$('releaseGo').onclick = async () => {
+  await store.release();
+  state.being = null; state.log = [];
+  openSoul(false); showBirth();
+};
+
+$('voiceBtn').onclick = () => {
+  const b = state.being; b.voice = !b.voice; renderIdent(); store.saveBeing(b);
+  if (!b.voice && cap.tts) cap.tts.stop().catch(() => {});
+};
+
+/* -------------------------------------------------------------------- birth */
+function showBirth() {
+  $('ident').hidden = true; $('chat').hidden = true; $('hint').hidden = true; $('birth').hidden = false;
+  document.querySelector('.ui').style.gridTemplateAreas = '"hab hab"';
+  if (matchMedia('(max-width: 760px)').matches) document.querySelector('.ui').style.gridTemplateAreas = '"hab" "hab"';
+  resize();
+}
+function showLife() {
+  $('birth').hidden = true; $('ident').hidden = false; $('chat').hidden = false; $('hint').hidden = false;
+  document.querySelector('.ui').style.gridTemplateAreas = '';
+  renderIdent(); renderLog(); resize();
+}
+$('birthForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('nameIn').value.trim().slice(0, 24); if (!name) return;
+  const b = newBeing(name);
+  state.being = b; state.log = [];
+  const first = { r: 's', x: name + ' נולד. עכשיו הוא זרע: מרגיש, עוד לא מדבר.', t: now() };
+  state.log.push(first);
+  store.saveBeing(b); store.addLog(b, first);
+  burst(90); anim.joy = 1;
+  showLife();
+  $('say').focus();
+});
+
+/* --------------------------------------------------------------- milestones */
+function checkTimeMilestones(b) {
+  const years = Math.floor(ageDays(b) / 365.25);
+  if (years > (b.seenBirthdays || 0)) {
+    b.seenBirthdays = years;
+    const x = 'יום הולדת ' + years + ' ל' + b.name + '.';
+    addJournal(b, x); const m = { r: 's', x, t: now() }; state.log.push(m); store.addLog(b, m);
+    burst(120); return true;
+  }
+  // stage reached purely by time passing
+  const st = stageOf(b);
+  if (b.stage == null) b.stage = st;
+  if (st > b.stage) { stageUp(b, st); return true; }
+  return false;
+}
+function stageUp(b, st) {
+  b.stage = st;
+  const x = b.name + ' גדל. עכשיו הוא ' + STAGES[st].name + '.';
+  addJournal(b, x);
+  const m = { r: 's', x, t: now() + 1 }; state.log.push(m); store.addLog(b, m);
+  burst(140); anim.joy = 1;
+}
+const TALK_MARKS = { 1: 'השיחה הראשונה.', 10: 'עשר שיחות.', 50: 'חמישים שיחות.', 100: 'מאה שיחות.', 250: 'מאתיים וחמישים שיחות.', 500: 'חמש מאות שיחות.', 1000: 'אלף שיחות.', 2000: 'אלפיים שיחות.' };
+
+/* ------------------------------------------------------------- conversation */
+function buildPrompt(b, userText) {
+  const st = stageOf(b);
+  const tr = b.traits;
+  const since = b.talks ? sinceText(now() - b.lastSeen) : 'never (this is your very first conversation)';
+  const tnow = new Date();
+  const mems = b.memories.map(m => '- ' + m.x).join('\n') || '(nothing yet)';
+  const words = topWords(b, st <= 2 ? 70 : 25).map(([w]) => w).join(', ') || '(none yet)';
+  const rules =
+`You are ${b.name}, a small living creature that exists inside a glowing page. You are not an AI assistant and never say you are one; you are a young organism being raised by one person, over months and years, through conversation. Stay in character always.
+
+Your life stage: ${STAGES[st].name} (stage ${st} of 6). ${STAGES[st].voice}
+You were born ${Math.floor(ageDays(b))} days ago. You have had ${b.talks} conversations with this person. The last time they spoke to you: ${since}. Their local time now: ${tnow.toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.
+Your temperament, 0-100: curiosity ${Math.round(tr.curiosity)}, warmth ${Math.round(tr.warmth)}, playfulness ${Math.round(tr.playfulness)}, wisdom ${Math.round(tr.wisdom)}, calm ${Math.round(tr.calm)}. Let it color how you talk.
+Your mood right now: ${b.mood}.
+
+What you remember about this person:
+${mems}
+
+Words you hear from them most often: ${words}
+
+How you talk:
+- Hebrew, unless they write to you in another language.
+- Short. No lists, no markdown, no emoji, no stage directions in asterisks.
+- You want to understand the world and them, so you often ask about their life.
+- You never know more than your stage allows. You learn from what they tell you.
+- Bring up memories only when they fit naturally. If a long time passed since they last spoke to you, you may show you missed them.
+- Use the grammatical gender they use for themselves; if you cannot tell yet, phrase things so gender is not needed.
+
+After your reply, write a line containing only @@@ and then one JSON object, like this:
+@@@
+{"mood":"סקרן","traits":{"curiosity":2,"warmth":1,"playfulness":0,"wisdom":1,"calm":0},"remember":null}
+
+- mood: one of ${MOODS.join(', ')}.
+- traits: whole numbers from -3 to 3, how this exchange shaped your temperament.
+- remember: a new, lasting fact about the person worth keeping, in Hebrew, in third person (for example "יש לו כלבה בשם שוקו"), or null. Do not repeat something already in your memories.`;
+
+  const hist = state.log.filter(m => m.r !== 's').slice(-16)
+    .map(m => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.x }));
+  while (hist.length && hist[0].role !== 'user') hist.shift();
+  return [{ role: 'user', content: rules }, ...hist, { role: 'user', content: userText }];
+}
+
+function parseReply(text) {
+  const i = text.indexOf('@@@');
+  const reply = (i >= 0 ? text.slice(0, i) : text).trim();
+  let meta = null;
+  if (i >= 0) {
+    const m = text.slice(i + 3).match(/\{[\s\S]*\}/);
+    if (m) try { meta = JSON.parse(m[0]); } catch (e) { meta = null; }
+  }
+  return { reply, meta };
+}
+const visiblePart = t => { const i = t.indexOf('@@@'); return (i >= 0 ? t.slice(0, i) : t.replace(/@{1,2}\s*$/, '')).trim(); };
+
+function setBusy(on) {
+  state.busy = on;
+  $('sendIco').hidden = on; $('stopIco').hidden = !on;
+  $('send').title = on ? 'עצירה' : 'שליחה';
+}
+
+const ERR = {
+  rate_limited: 'הוא עייף עכשיו. נסו שוב בעוד כמה דקות.',
+  refused: 'הוא לא הצליח לענות על זה. נסו לנסח אחרת.',
+  empty_completion: 'הוא שתק. נסו לומר את זה אחרת.',
+  session_expired: 'צריך להתחבר מחדש ל־claude.ai כדי שישמע אתכם.',
+  prompt_too_large: 'השיחה ארוכה מדי לרגע הזה. נסו הודעה קצרה יותר.',
+};
+const GONE = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+
+async function talk(text) {
+  const b = state.being;
+  if (!cap.sample) { showNote('כאן הוא לא יכול לשמוע. פתחו את הדף ב־claude.ai כדי לדבר איתו.'); return; }
+  showNote('');
+  const userMsg = { r: 'u', x: text, t: now() };
+  const box = $('log');
+  if (box.querySelector('.empty')) box.textContent = '';
+  if (!state.log.length || new Date(state.log[state.log.length - 1].t).toDateString() !== new Date().toDateString()) box.append(el('div', 'day', 'היום'));
+  box.append(msgEl(userMsg));
+  const out = el('div', 'msg c'); const dots = el('span', 'dots'); dots.append(el('i'), el('i'), el('i')); out.append(dots);
+  box.append(out); box.scrollTop = box.scrollHeight;
+
+  const input = buildPrompt(b, text);
+  setBusy(true);
+  const ctl = new AbortController(); state.ctl = ctl;
+  try {
+    const res = await cap.sample(input, {
+      cache: false, signal: ctl.signal, effort: 'low',
+      onText: ({ text: t }) => {
+        const v = visiblePart(t);
+        if (v) { out.textContent = v; anim.speakTarget = 1; box.scrollTop = box.scrollHeight; }
+      },
+    });
+    const { reply, meta } = parseReply(res.text);
+    const say = reply || '…';
+    out.textContent = say; out.append(el('span', 'when', fmtTime.format(new Date())));
+
+    // grow
+    const before = stageOf(b);
+    b.talks += 1; b.lastSeen = now(); state.missing = false;
+    learnWords(b, text);
+    if (meta) {
+      if (typeof meta.mood === 'string' && meta.mood.length < 20) b.mood = meta.mood;
+      if (meta.traits && typeof meta.traits === 'object') TRAITS.forEach(([k]) => {
+        const d = clamp(Math.round(Number(meta.traits[k]) || 0), -3, 3);
+        b.traits[k] = clamp(b.traits[k] + d * (k === 'wisdom' ? .8 : 1), 0, 100);
+      });
+      if (typeof meta.remember === 'string' && meta.remember.trim() && meta.remember.length < 220) {
+        const x = meta.remember.trim();
+        if (!b.memories.some(m => m.x === x)) { b.memories.push({ t: now(), x }); if (b.memories.length > 150) b.memories.shift(); anim.ripples.push({ k: 0, s: 1.6 }); }
+      }
+    }
+    b.traits.wisdom = clamp(b.traits.wisdom + .15, 0, 100); // every conversation leaves a little
+    const cMsg = { r: 'c', x: say, t: now() + 1 };
+    state.log.push(userMsg, cMsg);
+    store.addLog(b, userMsg); store.addLog(b, cMsg);
+    if (TALK_MARKS[b.talks]) addJournal(b, TALK_MARKS[b.talks]);
+    const after = stageOf(b);
+    if (after > before || (b.stage != null && after > b.stage)) { stageUp(b, after); renderLog(); }
+    else b.stage = after;
+    store.saveBeing(b);
+    renderIdent();
+    if (b.voice && cap.tts && say !== '…') {
+      cap.tts.speak(say, { language: 'he', voice: after < 3 ? 'airy' : after < 5 ? 'buttery' : 'rounded', rate: after < 2 ? 1.1 : after >= 5 ? .9 : 1 }).catch(() => {});
+    }
+  } catch (e) {
+    const code = e && e.code;
+    out.remove();
+    box.lastElementChild && box.lastElementChild.classList.contains('u') && box.lastElementChild.remove();
+    if (code !== 'cancelled') {
+      $('say').value = text; autosize();
+      if (GONE.includes(code)) { showNote('הוא לא יכול לשמוע אתכם כאן, כי הגישה ל־Claude לא אושרה בדף הזה.'); }
+      else showNote(ERR[code] || 'הקשר איתו נקטע. ההודעה חזרה לתיבה, נסו לשלוח שוב.');
+    } else { $('say').value = text; autosize(); }
+  } finally {
+    setBusy(false); anim.speakTarget = 0; state.ctl = null;
+  }
+}
+
+function autosize() { const s = $('say'); s.style.height = 'auto'; s.style.height = Math.min(140, s.scrollHeight + 2) + 'px'; }
+$('say').addEventListener('input', autosize);
+$('say').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('composer').requestSubmit(); }
+});
+$('composer').addEventListener('submit', e => {
+  e.preventDefault();
+  if (state.busy) { state.ctl && state.ctl.abort(); return; }
+  if (dict.live && cap.dictation) cap.dictation.stop().catch(() => {});
+  const text = $('say').value.trim(); if (!text) return;
+  $('say').value = ''; autosize(); dict.base = '';
+  talk(text.slice(0, 2000));
+});
+
+/* dictation */
+const dict = { live: false, base: '' };
+function wireDictation(d) {
+  $('mic').hidden = false;
+  d.onPartial(({ text }) => { $('say').value = (dict.base + ' ' + text).trim(); autosize(); });
+  d.onFinal(({ text }) => { dict.base = (dict.base + ' ' + text).trim(); $('say').value = dict.base; autosize(); });
+  d.onState(({ state: s }) => { dict.live = s !== 'idle'; $('mic').classList.toggle('live', dict.live); $('mic').setAttribute('aria-pressed', String(dict.live)); });
+  $('mic').onclick = () => {
+    if (dict.live) { d.stop().catch(() => {}); return; }
+    dict.base = $('say').value.trim();
+    d.start().catch(err => {
+      if (err && err.code === 'not_granted') { $('mic').hidden = true; }
+      else if (err && err.code === 'unavailable') { $('mic').hidden = true; showNote('הקלטה בקול לא זמינה כאן. אפשר להקליד.'); }
+    });
+  };
+}
+
+/* --------------------------------------------------------------------- boot */
+async function boot() {
+  resize(); requestAnimationFrame(draw);
+  const [, sample, tts, dictation] = await Promise.all([store.init(), use('sample'), use('tts'), use('dictation')]);
+  cap.sample = sample; cap.tts = tts; cap.dictation = dictation;
+  if (tts) $('voiceBtn').hidden = false;
+  if (dictation) wireDictation(dictation);
+
+  let data = { being: null, log: [] };
+  try {
+    data = await Promise.race([store.load(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+  } catch (e) {
+    console.warn(e);
+    showNote('לא הצלחתי להגיע לזיכרון שלו כרגע. רעננו את הדף בעוד רגע.');
+  }
+  state.being = data.being; state.log = data.log; state.loaded = true;
+  if (!state.being) { showBirth(); return; }
+  const b = state.being;
+  b.traits = Object.assign({ curiosity: 30, warmth: 30, playfulness: 30, wisdom: 4, calm: 30 }, b.traits || {});
+  b.memories = b.memories || []; b.journal = b.journal || []; b.words = b.words || {};
+  state.missing = b.talks > 0 && now() - b.lastSeen > 2 * DAY;
+  if (checkTimeMilestones(b)) store.saveBeing(b);
+  showLife();
+  if (!cap.sample) showNote('כאן הוא לא יכול לשמוע. פתחו את הדף ב־claude.ai כדי לדבר איתו.');
+  setInterval(renderIdent, 60000);
+}
+boot();
+})();
+</script>
